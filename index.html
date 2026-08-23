@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ภารกิจนักช้อป รู้ทันสัญญาซื้อขาย</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { prompt: ['Prompt', 'sans-serif'] },
+                    colors: {
+                        pastelBlue: '#E0F2FE',
+                        pastelGreen: '#DCFCE7',
+                        pastelYellow: '#FEF9C3',
+                        pastelPink: '#FCE7F3',
+                        pastelPurple: '#F3E8FF'
+                    },
+                    boxShadow: { 'cute': '0 8px 0px 0px rgba(0,0,0,0.08), 0 12px 20px -4px rgba(0,0,0,0.1)' }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #f0fdf4;
+            background-image: radial-gradient(#bae6fd 1.5px, transparent 1.5px), radial-gradient(#bae6fd 1.5px, #f0fdf4 1.5px);
+            background-size: 50px 50px;
+            background-position: 0 0, 25px 25px;
+        }
+        @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-8px); } }
+        @keyframes popIn { 0% { opacity: 0; transform: scale(0.92); } 100% { opacity: 1; transform: scale(1); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+        .animate-float { animation: float 3s ease-in-out infinite; }
+        .animate-pop { animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        .animate-shake { animation: shake 0.4s ease-in-out; }
+        .drag-item { cursor: grab; user-select: none; touch-action: none; transition: all 0.2s; }
+        .drag-item.selected-touch { ring: 4px solid #3b82f6; transform: scale(1.05); background-color: #eff6ff; }
+        .drop-zone.drag-over { transform: scale(1.02); border-color: #3b82f6 !important; background-color: #e0f2fe !important; }
+        .choice-card { transition: all 0.2s; }
+        .choice-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -4px rgba(59, 130, 246, 0.2); }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col justify-between selection:bg-sky-200">
+
+    <!-- HEADER / PROGRESS BAR -->
+    <header class="w-full bg-white/90 backdrop-blur-md border-b-4 border-sky-200 sticky top-0 z-30 shadow-sm px-4 py-3">
+        <div class="max-w-4xl mx-auto flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-sky-500 text-white flex items-center justify-center text-xl shadow-md font-bold">
+                    <i class="fa-solid fa-cart-shopping"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-800 leading-tight">ภารกิจนักช้อป รู้ทันสัญญาซื้อขาย</h1>
+                    <p class="text-xs text-sky-600 font-medium"><i class="fa-solid fa-scale-balanced"></i> กฎหมายใกล้ตัว ม.1</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <button id="soundToggle" onclick="toggleSound()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors">
+                    <i id="soundIcon" class="fa-solid fa-volume-high"></i>
+                </button>
+                <div class="bg-amber-100 border-2 border-amber-300 px-3 py-1 rounded-xl flex items-center gap-1.5 font-bold text-amber-800 text-sm">
+                    <i class="fa-solid fa-star text-amber-500"></i>
+                    <span id="scoreDisplay">0</span> <span class="text-xs text-amber-600 font-normal">/ 50</span>
+                </div>
+                <div id="progressPill" class="hidden sm:flex items-center gap-2 bg-sky-100 text-sky-800 font-bold text-xs sm:text-sm px-3 py-1.5 rounded-xl border border-sky-300">
+                    <i class="fa-solid fa-flag"></i>
+                    <span id="progressText">ด่าน 1 / 2</span>
+                </div>
+            </div>
+        </div>
+        <div class="max-w-4xl mx-auto mt-2">
+            <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden p-0.5">
+                <div id="progressBar" class="bg-gradient-to-r from-sky-400 to-emerald-500 h-full rounded-full transition-all duration-500" style="width: 0%;"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main class="max-w-4xl mx-auto w-full p-4 sm:p-6 flex-grow flex flex-col justify-center">
+
+        <!-- SCREEN 0: START -->
+        <div id="screenStart" class="animate-pop bg-white rounded-3xl p-6 sm:p-10 border-4 border-sky-200 shadow-cute text-center relative overflow-hidden">
+            <div class="relative z-10">
+                <div class="flex justify-center mb-4">
+                    <div class="w-28 h-28 sm:w-36 sm:h-36 bg-gradient-to-tr from-sky-400 to-emerald-400 rounded-full flex items-center justify-center text-white text-5xl sm:text-6xl shadow-lg border-4 border-white animate-float">
+                        <i class="fa-solid fa-bag-shopping"></i>
+                    </div>
+                </div>
+                <h1 class="text-2xl sm:text-4xl font-extrabold text-slate-800 mb-2">
+                    ภารกิจนักช้อป <span class="text-sky-600">รู้ทันสัญญาซื้อขาย</span> 🛒⚖️
+                </h1>
+                <p class="text-emerald-700 font-bold text-base sm:text-lg mb-4">
+                    “ซื้อของธรรมดา ๆ ทำไมถึงเกี่ยวข้องกับกฎหมาย?”
+                </p>
+                <p class="text-slate-600 text-sm sm:text-base max-w-xl mx-auto mb-6 bg-sky-50 border border-sky-200 p-4 rounded-2xl leading-relaxed">
+                    “ทุกครั้งที่เราซื้อสินค้า เราไม่ได้แค่จ่ายเงิน แต่กำลังตกลงซื้อขายกับผู้ขาย มาลองดูว่าการตัดสินใจของเราสร้างผลทางกฎหมายอย่างไร”
+                </p>
+                <button onclick="startGame()" class="bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-lg sm:text-xl px-10 py-4 rounded-2xl shadow-cute hover:opacity-90 transition-all transform active:scale-95">
+                    🔵 เริ่มภารกิจ <i class="fa-solid fa-circle-play ml-2"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- LEVEL 1 INTRO / SHOPPING -->
+        <div id="screenLevel1Intro" class="hidden animate-pop bg-white rounded-3xl p-6 sm:p-8 border-4 border-emerald-300 shadow-cute">
+            <div class="text-center mb-6">
+                <span class="bg-emerald-100 text-emerald-800 font-bold text-xs px-3 me-2 py-1 rounded-full">🟢 ด่านที่ 1 / 2</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-2">“ฉันกำลังซื้ออะไร?”</h2>
+                <p class="text-slate-600 text-sm mt-1">🏪 ร้านค้าจำลองหน้าโรงเรียน — คุณมีเงินอยู่อินกระเป๋า <strong>100 บาท</strong></p>
+            </div>
+
+            <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 mb-6 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-xl bg-amber-400 text-white flex items-center justify-center text-2xl shadow">
+                        <i class="fa-solid fa-wallet"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs text-amber-800 font-semibold">กระเป๋าเงินนักเรียน</div>
+                        <div class="text-xl font-extrabold text-amber-900">100 บาท</div>
+                    </div>
+                </div>
+                <div class="text-xs font-semibold bg-amber-200 text-amber-900 px-3 py-1.5 rounded-xl">เลือกซื้อสินค้า 1 ชิ้น</div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
+                <button onclick="selectProduct('COOKIE')" class="product-btn bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-300 p-4 rounded-2xl text-center transition-all transform hover:-translate-y-1">
+                    <div class="text-4xl mb-2">🍪</div>
+                    <div class="font-bold text-slate-800 text-sm">ขนม</div>
+                    <div class="text-xs text-emerald-700 font-bold mt-1">20 บาท</div>
+                </button>
+                <button onclick="selectProduct('JUICE')" class="product-btn bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-300 p-4 rounded-2xl text-center transition-all transform hover:-translate-y-1">
+                    <div class="text-4xl mb-2">🧃</div>
+                    <div class="font-bold text-slate-800 text-sm">น้ำ</div>
+                    <div class="text-xs text-emerald-700 font-bold mt-1">15 บาท</div>
+                </button>
+                <button onclick="selectProduct('PEN')" class="product-btn bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-300 p-4 rounded-2xl text-center transition-all transform hover:-translate-y-1">
+                    <div class="text-4xl mb-2">✏️</div>
+                    <div class="font-bold text-slate-800 text-sm">ปากกา</div>
+                    <div class="text-xs text-emerald-700 font-bold mt-1">25 บาท</div>
+                </button>
+                <button onclick="selectProduct('NOTEBOOK')" class="product-btn bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-300 p-4 rounded-2xl text-center transition-all transform hover:-translate-y-1">
+                    <div class="text-4xl mb-2">📒</div>
+                    <div class="font-bold text-slate-800 text-sm">สมุด</div>
+                    <div class="text-xs text-emerald-700 font-bold mt-1">30 บาท</div>
+                </button>
+            </div>
+        </div>
+
+        <!-- LEVEL 1 QUESTION SCREEN -->
+        <div id="screenLevel1Question" class="hidden animate-pop bg-white rounded-3xl p-5 sm:p-8 border-4 border-emerald-300 shadow-cute">
+            <div class="bg-gradient-to-r from-emerald-50 to-sky-50 border-2 border-emerald-200 rounded-2xl p-4 mb-6">
+                <div class="text-xs font-bold text-emerald-700 mb-2">📄 สรุปรายการสั่งซื้อสินค้า</div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs sm:text-sm">
+                    <div><strong>สินค้า:</strong> <span id="summaryProdName">-</span></div>
+                    <div><strong>ราคา:</strong> <span id="summaryProdPrice">-</span></div>
+                    <div><strong>ผู้ซื้อ:</strong> นักเรียน</div>
+                    <div><strong>ผู้ขาย:</strong> ร้านค้าหน้าโรงเรียน</div>
+                </div>
+            </div>
+
+            <h3 class="text-lg sm:text-xl font-extrabold text-slate-800 mb-4 text-center">
+                ❓ “การซื้อสินค้านี้เกี่ยวข้องกับอะไร?”
+            </h3>
+
+            <div id="choicesGridL1" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                <button onclick="answerLevel1Question('A')" class="choice-card w-full text-left bg-slate-50 border-2 border-slate-200 p-4 rounded-2xl flex items-center gap-3 font-medium">
+                    <div class="w-8 h-8 rounded-xl bg-sky-200 text-sky-800 flex items-center justify-center font-bold text-sm">A</div>
+                    <span>การละเมิด</span>
+                </button>
+                <button onclick="answerLevel1Question('B')" class="choice-card w-full text-left bg-slate-50 border-2 border-slate-200 p-4 rounded-2xl flex items-center gap-3 font-medium">
+                    <div class="w-8 h-8 rounded-xl bg-sky-200 text-sky-800 flex items-center justify-center font-bold text-sm">B</div>
+                    <span>สัญญาซื้อขาย</span>
+                </button>
+                <button onclick="answerLevel1Question('C')" class="choice-card w-full text-left bg-slate-50 border-2 border-slate-200 p-4 rounded-2xl flex items-center gap-3 font-medium">
+                    <div class="w-8 h-8 rounded-xl bg-sky-200 text-sky-800 flex items-center justify-center font-bold text-sm">C</div>
+                    <span>มรดก</span>
+                </button>
+                <button onclick="answerLevel1Question('D')" class="choice-card w-full text-left bg-slate-50 border-2 border-slate-200 p-4 rounded-2xl flex items-center gap-3 font-medium">
+                    <div class="w-8 h-8 rounded-xl bg-sky-200 text-sky-800 flex items-center justify-center font-bold text-sm">D</div>
+                    <span>กฎหมายครอบครัว</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- LEVEL 1 DUTIES CARD MODAL / SCREEN -->
+        <div id="screenLevel1Duties" class="hidden animate-pop bg-white rounded-3xl p-6 sm:p-8 border-4 border-emerald-300 shadow-cute">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-2">
+                    <i class="fa-solid fa-handshake"></i>
+                </div>
+                <h2 class="text-2xl font-extrabold text-slate-800">🤝 “ใครมีหน้าที่อะไร?”</h2>
+                <p class="text-xs text-slate-500 mt-1">ตามประมวลกฎหมายแพ่งและพาณิชย์ หมวดสัญญาซื้อขาย</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-5">
+                    <div class="text-sky-800 font-extrabold text-lg mb-3 flex items-center gap-2">
+                        <span>ผู้ซื้อ 🧑</span>
+                    </div>
+                    <ul class="text-xs sm:text-sm text-slate-700 space-y-2">
+                        <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-sky-500 mt-1"></i> <span><strong>ชำระราคา</strong>ตามที่ตกลงกันไว้</span></li>
+                        <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-sky-500 mt-1"></i> <span><strong>รับมอบสินค้า</strong>ตามกำหนดเวลา</span></li>
+                        <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-sky-500 mt-1"></i> <span>ปฏิบัติตามเงื่อนไขที่ตกลงกัน</span></li>
+                    </ul>
+                </div>
+                <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-5">
+                    <div class="text-amber-900 font-extrabold text-lg mb-3 flex items-center gap-2">
+                        <span>ผู้ขาย 🏪</span>
+                    </div>
+                    <ul class="text-xs sm:text-sm text-slate-700 space-y-2">
+                        <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-amber-500 mt-1"></i> <span><strong>ส่งมอบสินค้า</strong>ที่มีคุณภาพตามตกลง</span></li>
+                        <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-amber-500 mt-1"></i> <span>ได้รับชำระราคาค่าสินค้า</span></li>
+                        <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-amber-500 mt-1"></i> <span>ปฏิบัติตามข้อตกลงและกฎหมายคุ้มครองผู้บริโภค</span></li>
+                    </ul>
+                </div>
+            </div>
+
+            <button onclick="startLevel1MiniChallenge()" class="w-full bg-emerald-500 text-white font-bold text-lg py-3.5 rounded-2xl shadow-cute">
+                เข้าสู่ Mini Challenge จับคู่ภารกิจ 🎯
+            </button>
+        </div>
+
+        <!-- LEVEL 1 MINI CHALLENGE (DRAG & DROP MATCHING) -->
+        <div id="screenLevel1Matching" class="hidden animate-pop bg-white rounded-3xl p-5 sm:p-7 border-4 border-emerald-300 shadow-cute">
+            <div class="text-center mb-4">
+                <span class="bg-emerald-100 text-emerald-800 font-bold text-xs px-3 py-1 rounded-full">🎯 Mini Challenge ในด่านที่ 1</span>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800 mt-2">จับคู่ข้อความกับบุคคล/สิ่งของให้ถูกต้อง</h2>
+                <p class="text-xs text-slate-500 mt-1">(ลากข้อความไปวาง หรือ แตะข้อความแล้วแตะเป้าหมาย)</p>
+            </div>
+
+            <div id="matchItemsPool" class="bg-emerald-50 border-2 border-dashed border-emerald-300 rounded-2xl p-3 mb-6 min-h-[70px] flex flex-wrap justify-center items-center gap-2"></div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+                <div id="target-buyer" onclick="handleMatchTargetClick('buyer')" ondragover="handleMatchDragOver(event)" ondragleave="handleMatchDragLeave(event)" ondrop="handleMatchDrop(event, 'buyer')" class="drop-zone border-2 border-sky-300 bg-sky-50 rounded-2xl p-3 min-h-[120px] flex flex-col items-center">
+                    <div class="font-extrabold text-sky-800 text-sm mb-2">👤 ผู้ซื้อ</div>
+                    <div id="slot-buyer" class="w-full flex flex-col gap-2"></div>
+                </div>
+                <div id="target-seller" onclick="handleMatchTargetClick('seller')" ondragover="handleMatchDragOver(event)" ondragleave="handleMatchDragLeave(event)" ondrop="handleMatchDrop(event, 'seller')" class="drop-zone border-2 border-amber-300 bg-amber-50 rounded-2xl p-3 min-h-[120px] flex flex-col items-center">
+                    <div class="font-extrabold text-amber-900 text-sm mb-2">🏪 ผู้ขาย</div>
+                    <div id="slot-seller" class="w-full flex flex-col gap-2"></div>
+                </div>
+                <div id="target-product" onclick="handleMatchTargetClick('product')" ondragover="handleMatchDragOver(event)" ondragleave="handleMatchDragLeave(event)" ondrop="handleMatchDrop(event, 'product')" class="drop-zone border-2 border-purple-300 bg-purple-50 rounded-2xl p-3 min-h-[120px] flex flex-col items-center">
+                    <div class="font-extrabold text-purple-900 text-sm mb-2">📦 สินค้า</div>
+                    <div id="slot-product" class="w-full flex flex-col gap-2"></div>
+                </div>
+            </div>
+
+            <button onclick="checkLevel1MatchResult()" class="w-full bg-emerald-500 text-white font-bold text-base py-3.5 rounded-2xl shadow-cute">
+                ตรวจสอบการจับคู่ <i class="fa-solid fa-circle-check ml-1"></i>
+            </button>
+        </div>
+
+        <!-- LEVEL 2 INTRO / ONLINE SHOPPING SCENARIO -->
+        <div id="screenLevel2Intro" class="hidden animate-pop bg-white rounded-3xl p-6 sm:p-8 border-4 border-sky-300 shadow-cute">
+            <div class="text-center mb-4">
+                <span class="bg-sky-100 text-sky-800 font-bold text-xs px-3 py-1 rounded-full">🟠 ด่านที่ 2 / 2</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-2">“ของที่ได้…ตรงกับที่ซื้อไหม?”</h2>
+                <p class="text-slate-600 text-xs sm:text-sm mt-1">📱 สถานการณ์การสั่งซื้อสินค้าออนไลน์</p>
+            </div>
+
+            <!-- Fake E-Commerce Card -->
+            <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 mb-5 max-w-md mx-auto shadow-sm">
+                <div class="flex items-center gap-4">
+                    <div class="w-20 h-20 bg-gradient-to-tr from-sky-400 to-blue-600 rounded-xl flex items-center justify-center text-white text-3xl shadow">
+                        📱
+                    </div>
+                    <div>
+                        <div class="bg-red-100 text-red-600 text-[10px] font-extrabold px-2 py-0.5 rounded-md inline-block mb-1">PROMOTION</div>
+                        <h4 class="font-extrabold text-slate-800 text-base">โทรศัพท์รุ่น X</h4>
+                        <div class="text-lg font-black text-sky-600">ราคา 3,990 บาท</div>
+                        <div class="text-xs text-emerald-600 font-semibold"><i class="fa-solid fa-shield-halved"></i> เครื่องใหม่ รับประกัน 1 ปี</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center mb-6">
+                <button id="buyOnlineBtn" onclick="openPackageScenario()" class="bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-lg px-8 py-3.5 rounded-2xl shadow-cute">
+                    🛒 สั่งซื้อสินค้า
+                </button>
+            </div>
+
+            <!-- Package Unboxing Card (Hidden until clicked) -->
+            <div id="unboxingCard" class="hidden bg-red-50 border-2 border-red-200 rounded-2xl p-5 animate-pop">
+                <div class="flex items-start gap-3">
+                    <div class="text-3xl">📦❌</div>
+                    <div>
+                        <h4 class="font-extrabold text-red-700 text-base mb-1">ผลการแกะกล่องพัสดุ:</h4>
+                        <ul class="text-xs sm:text-sm text-red-900 space-y-1 font-medium">
+                            <li>❌ รุ่นไม่ตรงกับที่สั่ง</li>
+                            <li>❌ สภาพสินค้าไม่ตรงกับที่โฆษณาไว้</li>
+                            <li>❌ ติดต่อผู้ขายแล้ว แต่ผู้ขายปฏิเสธความรับผิดชอบ</li>
+                        </ul>
+                    </div>
+                </div>
+                <button onclick="goToLevel2Question()" class="w-full mt-4 bg-sky-500 text-white font-bold text-base py-3 rounded-xl shadow-cute">
+                    ไปที่คำถามแก้ปัญหา <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- LEVEL 2 QUESTION SCREEN -->
+        <div id="screenLevel2Question" class="hidden animate-pop bg-white rounded-3xl p-5 sm:p-8 border-4 border-sky-300 shadow-cute">
+            <h3 class="text-lg sm:text-xl font-extrabold text-slate-800 mb-4 text-center">
+                ❓ “เมื่อเกิดปัญหาสินค้าไม่ตรงปก นักเรียนควรทำอย่างไร?”
+            </h3>
+
+            <div class="grid grid-cols-1 gap-3 mb-4">
+                <button onclick="answerLevel2Question('A')" class="choice-card w-full text-left bg-slate-50 border-2 border-slate-200 p-4 rounded-2xl flex items-center gap-3 font-medium">
+                    <div class="w-8 h-8 rounded-xl bg-sky-200 text-sky-800 flex items-center justify-center font-bold text-sm flex-shrink-0">A</div>
+                    <span>ทิ้งสินค้าแล้วไม่ต้องทำอะไร</span>
+                </button>
+                <button onclick="answerLevel2Question('B')" class="choice-card w-full text-left bg-slate-50 border-2 border-slate-200 p-4 rounded-2xl flex items-center gap-3 font-medium">
+                    <div class="w-8 h-8 rounded-xl bg-sky-200 text-sky-800 flex items-center justify-center font-bold text-sm flex-shrink-0">B</div>
+                    <span>โพสต์ด่าผู้ขายทันที</span>
+                </button>
+                <button onclick="answerLevel2Question('C')" class="choice-card w-full text-left bg-slate-50 border-2 border-slate-200 p-4 rounded-2xl flex items-center gap-3 font-medium">
+                    <div class="w-8 h-8 rounded-xl bg-sky-200 text-sky-800 flex items-center justify-center font-bold text-sm flex-shrink-0">C</div>
+                    <span>เก็บหลักฐานการสั่งซื้อ ติดต่อผู้ขาย และใช้สิทธิตามกฎหมายที่เกี่ยวข้อง</span>
+                </button>
+                <button onclick="answerLevel2Question('D')" class="choice-card w-full text-left bg-slate-50 border-2 border-slate-200 p-4 rounded-2xl flex items-center gap-3 font-medium">
+                    <div class="w-8 h-8 rounded-xl bg-sky-200 text-sky-800 flex items-center justify-center font-bold text-sm flex-shrink-0">D</div>
+                    <span>ยอมรับสินค้าเพราะจ่ายเงินไปแล้ว</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- LEVEL 2 EVIDENCE BOARD -->
+        <div id="screenEvidenceBoard" class="hidden animate-pop bg-white rounded-3xl p-5 sm:p-8 border-4 border-sky-300 shadow-cute">
+            <div class="text-center mb-4">
+                <span class="bg-sky-100 text-sky-800 font-bold text-xs px-3 py-1 rounded-full">🔐 EVIDENCE BOARD</span>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800 mt-2">เลือกหลักฐานที่ควรเก็บรวบรวมเมื่อเกิดปัญหา (เลือกให้ครบ)</h2>
+                <p class="text-xs text-slate-500 mt-1">เลือกคลิกหลักฐานสำคัญทั้ง 5 รายการเพื่อเตรียมใช้สิทธิร้องเรียน</p>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
+                <button onclick="toggleEvidence('photo')" id="ev-photo" class="evidence-btn border-2 border-slate-200 bg-slate-50 p-3.5 rounded-2xl text-center font-bold text-xs sm:text-sm transition-all">
+                    <div class="text-3xl mb-1">📸</div>
+                    <span>ภาพสินค้า</span>
+                </button>
+                <button onclick="toggleEvidence('receipt')" id="ev-receipt" class="evidence-btn border-2 border-slate-200 bg-slate-50 p-3.5 rounded-2xl text-center font-bold text-xs sm:text-sm transition-all">
+                    <div class="text-3xl mb-1">🧾</div>
+                    <span>หลักฐานการชำระเงิน</span>
+                </button>
+                <button onclick="toggleEvidence('chat')" id="ev-chat" class="evidence-btn border-2 border-slate-200 bg-slate-50 p-3.5 rounded-2xl text-center font-bold text-xs sm:text-sm transition-all">
+                    <div class="text-3xl mb-1">💬</div>
+                    <span>ข้อความสนทนากับผู้ขาย</span>
+                </button>
+                <button onclick="toggleEvidence('box')" id="ev-box" class="evidence-btn border-2 border-slate-200 bg-slate-50 p-3.5 rounded-2xl text-center font-bold text-xs sm:text-sm transition-all">
+                    <div class="text-3xl mb-1">📦</div>
+                    <span>ภาพพัสดุ</span>
+                </button>
+                <button onclick="toggleEvidence('detail')" id="ev-detail" class="evidence-btn border-2 border-slate-200 bg-slate-50 p-3.5 rounded-2xl text-center font-bold text-xs sm:text-sm transition-all col-span-2 sm:col-span-1">
+                    <div class="text-3xl mb-1">🛒</div>
+                    <span>รายละเอียดสินค้า/คำสั่งซื้อ</span>
+                </button>
+            </div>
+
+            <div class="text-center">
+                <button id="submitEvidenceBtn" onclick="checkEvidenceComplete()" class="bg-sky-500 text-white font-bold text-base px-8 py-3 rounded-2xl shadow-cute">
+                    ตรวจสอบหลักฐาน <i class="fa-solid fa-shield-check ml-1"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- LEVEL 2 FINAL MISSION (3 SCENARIOS) -->
+        <div id="screenLevel2FinalMission" class="hidden animate-pop bg-white rounded-3xl p-5 sm:p-8 border-4 border-purple-300 shadow-cute">
+            <div class="text-center mb-6">
+                <span class="bg-purple-100 text-purple-800 font-bold text-xs px-3 py-1 rounded-full">⚖️ ภารกิจสุดท้ายของด่านที่ 2</span>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800 mt-2">เลือกการรับมือในแต่ละสถานการณ์ให้เหมาะสม</h2>
+            </div>
+
+            <div class="space-y-4 mb-6">
+                <!-- Scenario A -->
+                <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-4">
+                    <div class="font-extrabold text-emerald-900 text-sm mb-2">🟢 สถานการณ์ A: สินค้าตรงตามที่สั่ง</div>
+                    <select id="scenA_select" class="w-full bg-white border-2 border-emerald-300 rounded-xl p-2.5 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                        <option value="">-- เลือกการกระทำที่เหมาะสม --</option>
+                        <option value="1">รับสินค้าและตรวจสอบความเรียบร้อย</option>
+                        <option value="2">ติดต่อผู้ขายและใช้สิทธิตามกฎหมาย</option>
+                        <option value="3">เก็บหลักฐานและติดต่อหน่วยงาน/ช่องทางที่เกี่ยวข้อง</option>
+                    </select>
+                </div>
+                <!-- Scenario B -->
+                <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4">
+                    <div class="font-extrabold text-amber-900 text-sm mb-2">🟡 สถานการณ์ B: สินค้าไม่ตรงกับที่ตกลง</div>
+                    <select id="scenB_select" class="w-full bg-white border-2 border-amber-300 rounded-xl p-2.5 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                        <option value="">-- เลือกการกระทำที่เหมาะสม --</option>
+                        <option value="1">รับสินค้าและตรวจสอบความเรียบร้อย</option>
+                        <option value="2">ติดต่อผู้ขายและใช้สิทธิตามกฎหมาย</option>
+                        <option value="3">เก็บหลักฐานและติดต่อหน่วยงาน/ช่องทางที่เกี่ยวข้อง</option>
+                    </select>
+                </div>
+                <!-- Scenario C -->
+                <div class="bg-red-50 border-2 border-red-300 rounded-2xl p-4">
+                    <div class="font-extrabold text-red-900 text-sm mb-2">🔴 สถานการณ์ C: ผู้ขายหลอกให้โอนเงินแล้วไม่ส่งสินค้า</div>
+                    <select id="scenC_select" class="w-full bg-white border-2 border-red-300 rounded-xl p-2.5 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-red-400">
+                        <option value="">-- เลือกการกระทำที่เหมาะสม --</option>
+                        <option value="1">รับสินค้าและตรวจสอบความเรียบร้อย</option>
+                        <option value="2">ติดต่อผู้ขายและใช้สิทธิตามกฎหมาย</option>
+                        <option value="3">เก็บหลักฐานและติดต่อหน่วยงาน/ช่องทางที่เกี่ยวข้อง</option>
+                    </select>
+                </div>
+            </div>
+
+            <button onclick="checkFinalMissionResult()" class="w-full bg-purple-600 text-white font-bold text-lg py-3.5 rounded-2xl shadow-cute">
+                ส่งคำตอบภารกิจสุดท้าย <i class="fa-solid fa-paper-plane ml-1"></i>
+            </button>
+        </div>
+
+        <!-- FINAL SUMMARY SCREEN -->
+        <div id="screenFinal" class="hidden animate-pop bg-white rounded-3xl p-6 sm:p-10 border-4 border-amber-300 shadow-cute text-center">
+            <span class="text-5xl animate-bounce inline-block">🎉</span>
+            <h1 class="text-3xl font-extrabold text-slate-800 mt-2">ภารกิจสำเร็จ!</h1>
+            <p class="text-sm sm:text-base font-extrabold text-sky-700 my-3 max-w-xl mx-auto bg-sky-50 border border-sky-200 p-3 rounded-2xl">
+                “ตอนนี้คุณรู้แล้วว่า…การซื้อสินค้าไม่ได้มีแค่ ‘ซื้อ–จ่าย–รับของ’ แต่ยังเกี่ยวข้องกับสิทธิและหน้าที่ตามกฎหมายด้วย”
+            </p>
+
+            <div class="max-w-md mx-auto bg-amber-50 border-2 border-amber-300 rounded-3xl p-4 mb-6">
+                <div class="text-xs text-amber-800 font-semibold">คะแนนรวมภารกิจ</div>
+                <div class="text-4xl font-black text-amber-600 my-1"><span id="finalScoreVal">0</span> / 50</div>
+                <div id="tierBadge" class="inline-block px-4 py-1.5 rounded-xl font-bold text-sm mt-1"></div>
+            </div>
+
+            <!-- Flow Diagram -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 mb-6">
+                <div class="text-xs font-bold text-slate-500 mb-2">กระบวนการซื้อขายและใช้สิทธิทางกฎหมาย</div>
+                <div class="flex flex-wrap items-center justify-center gap-1.5 text-xs font-bold text-slate-700">
+                    <span class="bg-white px-2 py-1 rounded border shadow-sm">🛒 เลือกสินค้า</span> ➔
+                    <span class="bg-white px-2 py-1 rounded border shadow-sm">🤝 ตกลงซื้อขาย</span> ➔
+                    <span class="bg-white px-2 py-1 rounded border shadow-sm">💰 ชำระราคา</span> ➔
+                    <span class="bg-white px-2 py-1 rounded border shadow-sm">📦 รับสินค้า</span> ➔
+                    <span class="bg-sky-100 text-sky-800 px-2 py-1 rounded border border-sky-300 shadow-sm">⚖️ ตรวจสอบสิทธิของตนเอง</span>
+                </div>
+            </div>
+
+            <!-- Summary Cards 4 Cards -->
+            <div class="text-left mb-6">
+                <h3 class="text-sm font-extrabold text-slate-700 mb-3 text-center">⭐ สรุปความรู้หลังจบเกม</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="bg-sky-50 border border-sky-200 p-3 rounded-2xl">
+                        <div class="font-extrabold text-sky-800 text-xs mb-1">1️⃣ ซื้อขาย</div>
+                        <p class="text-[11px] text-slate-600">เป็นสัญญาตกลงระหว่างผู้ซื้อกับผู้ขาย</p>
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-2xl">
+                        <div class="font-extrabold text-emerald-800 text-xs mb-1">2️⃣ ผู้ซื้อ</div>
+                        <p class="text-[11px] text-slate-600">มีสิทธิและหน้าที่ตามข้อตกลงและกฎหมาย</p>
+                    </div>
+                    <div class="bg-amber-50 border border-amber-200 p-3 rounded-2xl">
+                        <div class="font-extrabold text-amber-900 text-xs mb-1">3️⃣ ผู้ขาย</div>
+                        <p class="text-[11px] text-slate-600">มีหน้าที่ส่งมอบของตามที่ตกลงและตามกฎหมาย</p>
+                    </div>
+                    <div class="bg-purple-50 border border-purple-200 p-3 rounded-2xl">
+                        <div class="font-extrabold text-purple-800 text-xs mb-1">4️⃣ เกิดปัญหา</div>
+                        <p class="text-[11px] text-slate-600">เก็บหลักฐาน รู้สิทธิ และใช้ช่องทางที่เหมาะสม</p>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="restartGame()" class="bg-sky-500 text-white font-bold text-lg px-8 py-3 rounded-2xl shadow-cute">
+                <i class="fa-solid fa-rotate-right mr-1"></i> เล่นใหม่อีกครั้ง
+            </button>
+        </div>
+
+    </main>
+
+    <!-- FEEDBACK MODAL -->
+    <div id="feedbackModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl border-4 max-w-md w-full p-6 shadow-2xl animate-pop text-center">
+            <div id="feedbackIconBox" class="w-16 h-16 rounded-full flex items-center justify-center text-3xl mx-auto mb-3 border-4">
+                <i id="feedbackIcon" class="fa-solid fa-check"></i>
+            </div>
+            <h3 id="feedbackStatus" class="text-2xl font-extrabold mb-2">ถูกต้อง!</h3>
+            <div id="feedbackText" class="text-slate-700 text-sm font-medium bg-slate-50 border p-4 rounded-2xl mb-6 leading-relaxed text-left">...</div>
+            <button id="feedbackBtn" onclick="handleFeedbackNext()" class="w-full text-white font-bold text-base py-3 rounded-2xl shadow-cute">ถัดไป</button>
+        </div>
+    </div>
+
+    <!-- SCRIPT LOGIC -->
+    <script>
+        // GAME STATE
+        let score = 0;
+        let isSoundOn = true;
+        let selectedProductData = null;
+        let currentStep = 'START'; // START, L1_SHOP, L1_Q, L1_DUTIES, L1_MATCH, L2_INTRO, L2_Q, L2_EVIDENCE, L2_FINAL, FINAL
+
+        // Drag & Match State
+        let selectedMatchTouchItem = null;
+        let matchAssignments = {}; // { 'item1': 'buyer', ... }
+        const matchItemsData = [
+            { id: 'item1', text: 'ชำระเงิน', target: 'buyer' },
+            { id: 'item2', text: 'ส่งมอบสินค้า', target: 'seller' },
+            { id: 'item3', text: 'สิ่งที่ตกลงซื้อขาย', target: 'product' }
+        ];
+
+        // Evidence Board State
+        let selectedEvidences = new Set();
+
+        // Audio Context Synthesizer
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (!isSoundOn) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+
+            if (type === 'correct') {
+                osc.frequency.setValueAtTime(523, now);
+                osc.frequency.exponentialRampToValueAtTime(783, now + 0.2);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.setValueAtTime(140, now + 0.15);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'pop') {
+                osc.frequency.setValueAtTime(400, now);
+                osc.frequency.exponentialRampToValueAtTime(600, now + 0.08);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            }
+        }
+
+        function toggleSound() {
+            isSoundOn = !isSoundOn;
+            document.getElementById('soundIcon').className = isSoundOn ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark text-slate-400';
+        }
+
+        function hideAllScreens() {
+            [
+                'screenStart', 'screenLevel1Intro', 'screenLevel1Question',
+                'screenLevel1Duties', 'screenLevel1Matching', 'screenLevel2Intro',
+                'screenLevel2Question', 'screenEvidenceBoard', 'screenLevel2FinalMission',
+                'screenFinal'
+            ].forEach(id => document.getElementById(id).classList.add('hidden'));
+        }
+
+        function updateProgress(stageNum, pct) {
+            document.getElementById('scoreDisplay').innerText = score;
+            document.getElementById('progressText').innerText = `ด่าน ${stageNum} / 2`;
+            document.getElementById('progressBar').style.width = pct + '%';
+        }
+
+        // ------------------ GAME FLOW ------------------
+
+        function startGame() {
+            playSound('correct');
+            score = 0;
+            updateProgress(1, 10);
+            hideAllScreens();
+            document.getElementById('progressPill').classList.remove('hidden');
+            document.getElementById('screenLevel1Intro').classList.remove('hidden');
+            currentStep = 'L1_SHOP';
+        }
+
+        function selectProduct(type) {
+            playSound('pop');
+            const products = {
+                'COOKIE': { name: 'ขนม 🍪', price: '20 บาท' },
+                'JUICE': { name: 'น้ำ 🧃', price: '15 บาท' },
+                'PEN': { name: 'ปากกา ✏️', price: '25 บาท' },
+                'NOTEBOOK': { name: 'สมุด 📒', price: '30 บาท' }
+            };
+            selectedProductData = products[type];
+
+            document.getElementById('summaryProdName').innerText = selectedProductData.name;
+            document.getElementById('summaryProdPrice').innerText = selectedProductData.price;
+
+            hideAllScreens();
+            document.getElementById('screenLevel1Question').classList.remove('hidden');
+            updateProgress(1, 20);
+            currentStep = 'L1_Q';
+        }
+
+        function answerLevel1Question(choice) {
+            const modal = document.getElementById('feedbackModal');
+            const iconBox = document.getElementById('feedbackIconBox');
+            const icon = document.getElementById('feedbackIcon');
+            const status = document.getElementById('feedbackStatus');
+            const text = document.getElementById('feedbackText');
+            const btn = document.getElementById('feedbackBtn');
+
+            if (choice === 'B') {
+                playSound('correct');
+                score += 10;
+                updateProgress(1, 30);
+
+                iconBox.className = 'w-16 h-16 rounded-full flex items-center justify-center text-3xl mx-auto mb-3 border-4 bg-emerald-100 text-emerald-600 border-emerald-300';
+                icon.className = 'fa-solid fa-check';
+                status.innerText = '🥳 ถูกต้อง!';
+                status.className = 'text-2xl font-extrabold mb-2 text-emerald-600';
+                text.innerHTML = '“การซื้อขายเป็นการตกลงระหว่างผู้ซื้อกับผู้ขาย โดยผู้ขายตกลงส่งมอบสินค้า และผู้ซื้อมีหน้าที่ชำระราคา ตามข้อตกลงและกฎหมายที่เกี่ยวข้อง”';
+                btn.className = 'w-full bg-emerald-500 text-white font-bold text-base py-3 rounded-2xl shadow-cute';
+                btn.innerText = 'ดูบทเรียนหน้าที่ของคู่สัญญา ➔';
+
+                confetti({ particleCount: 40, spread: 60, origin: { y: 0.7 } });
+                currentStep = 'L1_DUTIES';
+                modal.classList.remove('hidden');
+            } else {
+                playSound('wrong');
+                iconBox.className = 'w-16 h-16 rounded-full flex items-center justify-center text-3xl mx-auto mb-3 border-4 bg-amber-100 text-amber-600 border-amber-300';
+                icon.className = 'fa-solid fa-lightbulb';
+                status.innerText = '💡 ลองคิดอีกครั้ง';
+                status.className = 'text-2xl font-extrabold mb-2 text-amber-600';
+                text.innerHTML = '“ลองนึกถึงตอนที่เราจ่ายเงินเพื่อแลกกับสินค้า เรากำลังตกลงอะไรกับผู้ขาย?”';
+                btn.className = 'w-full bg-amber-500 text-white font-bold text-base py-3 rounded-2xl shadow-cute';
+                btn.innerText = '🔵 ลองใหม่';
+
+                currentStep = 'L1_RETRY';
+                modal.classList.remove('hidden');
+            }
+        }
+
+        function handleFeedbackNext() {
+            document.getElementById('feedbackModal').classList.add('hidden');
+            if (currentStep === 'L1_RETRY') {
+                // stay on L1 question
+                return;
+            } else if (currentStep === 'L1_DUTIES') {
+                hideAllScreens();
+                document.getElementById('screenLevel1Duties').classList.remove('hidden');
+            } else if (currentStep === 'L2_INTRO') {
+                hideAllScreens();
+                document.getElementById('screenLevel2Intro').classList.remove('hidden');
+                updateProgress(2, 60);
+            } else if (currentStep === 'L2_RETRY') {
+                return;
+            }
+        }
+
+        function startLevel1MiniChallenge() {
+            playSound('pop');
+            hideAllScreens();
+            document.getElementById('screenLevel1Matching').classList.remove('hidden');
+            matchAssignments = {};
+            selectedMatchTouchItem = null;
+            renderMatchItems();
+        }
+
+        // MATCHING DRAG & DROP LOGIC
+        function renderMatchItems() {
+            const pool = document.getElementById('matchItemsPool');
+            const slotBuyer = document.getElementById('slot-buyer');
+            const slotSeller = document.getElementById('slot-seller');
+            const slotProd = document.getElementById('slot-product');
+
+            pool.innerHTML = ''; slotBuyer.innerHTML = ''; slotSeller.innerHTML = ''; slotProd.innerHTML = '';
+
+            matchItemsData.forEach(item => {
+                const assigned = matchAssignments[item.id];
+                const el = createMatchItemElement(item);
+                if (!assigned) pool.appendChild(el);
+                else if (assigned === 'buyer') slotBuyer.appendChild(el);
+                else if (assigned === 'seller') slotSeller.appendChild(el);
+                else if (assigned === 'product') slotProd.appendChild(el);
+            });
+        }
+
+        function createMatchItemElement(item) {
+            const div = document.createElement('div');
+            div.className = 'drag-item bg-white border-2 border-emerald-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 shadow-sm flex items-center justify-between gap-1';
+            div.draggable = true;
+            if (selectedMatchTouchItem === item.id) div.classList.add('selected-touch');
+            div.innerText = item.text;
+
+            div.ondragstart = (e) => e.dataTransfer.setData('text/plain', item.id);
+            div.onclick = (e) => {
+                e.stopPropagation();
+                selectedMatchTouchItem = (selectedMatchTouchItem === item.id) ? null : item.id;
+                renderMatchItems();
+            };
+            return div;
+        }
+
+        function handleMatchDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+        function handleMatchDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+        function handleMatchDrop(e, targetKey) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+            const id = e.dataTransfer.getData('text/plain');
+            if (id) { matchAssignments[id] = targetKey; renderMatchItems(); }
+        }
+        function handleMatchTargetClick(targetKey) {
+            if (selectedMatchTouchItem) {
+                matchAssignments[selectedMatchTouchItem] = targetKey;
+                selectedMatchTouchItem = null;
+                renderMatchItems();
+            }
+        }
+
+        function checkLevel1MatchResult() {
+            if (Object.keys(matchAssignments).length < matchItemsData.length) {
+                alert('กรุณาจับคู่ข้อความให้ครบทั้ง 3 รายการก่อนครับ');
+                return;
+            }
+            let isAllCorrect = matchItemsData.every(item => matchAssignments[item.id] === item.target);
+
+            const modal = document.getElementById('feedbackModal');
+            const iconBox = document.getElementById('feedbackIconBox');
+            const icon = document.getElementById('feedbackIcon');
+            const status = document.getElementById('feedbackStatus');
+            const text = document.getElementById('feedbackText');
+            const btn = document.getElementById('feedbackBtn');
+
+            if (isAllCorrect) {
+                playSound('correct');
+                score += 10;
+                updateProgress(1, 50);
+
+                iconBox.className = 'w-16 h-16 rounded-full flex items-center justify-center text-3xl mx-auto mb-3 border-4 bg-emerald-100 text-emerald-600 border-emerald-300';
+                icon.className = 'fa-solid fa-circle-check';
+                status.innerText = '✅ เยี่ยมมาก!';
+                status.className = 'text-2xl font-extrabold mb-2 text-emerald-600';
+                text.innerText = '“คุณเข้าใจความสัมพันธ์ระหว่างผู้ซื้อและผู้ขายอย่างถูกต้องแล้ว”';
+                btn.className = 'w-full bg-emerald-500 text-white font-bold text-base py-3 rounded-2xl shadow-cute';
+                btn.innerText = 'ไปต่อที่ ด่านที่ 2 ➔';
+
+                confetti({ particleCount: 50, spread: 70, origin: { y: 0.7 } });
+                currentStep = 'L2_INTRO';
+                modal.classList.remove('hidden');
+            } else {
+                playSound('wrong');
+                iconBox.className = 'w-16 h-16 rounded-full flex items-center justify-center text-3xl mx-auto mb-3 border-4 bg-amber-100 text-amber-600 border-amber-300';
+                icon.className = 'fa-solid fa-lightbulb';
+                status.innerText = '💡 ลองตรวจสอบอีกครั้ง';
+                status.className = 'text-2xl font-extrabold mb-2 text-amber-600';
+                text.innerText = 'การจับคู่บางข้อทั้งผู้ซื้อ ผู้ขาย หรือสินค้า ยังไม่ถูกต้อง ลองจัดเรียงใหม่อีกครั้งนะครับ';
+                btn.className = 'w-full bg-amber-500 text-white font-bold text-base py-3 rounded-2xl shadow-cute';
+                btn.innerText = 'ลองใหม่อีกครั้ง';
+                btn.onclick = () => modal.classList.add('hidden');
+                modal.classList.remove('hidden');
+            }
+        }
+
+        // ------------------ LEVEL 2 LOGIC ------------------
+
+        function openPackageScenario() {
+            playSound('pop');
+            document.getElementById('buyOnlineBtn').classList.add('hidden');
+            document.getElementById('unboxingCard').classList.remove('hidden');
+        }
+
+        function goToLevel2Question() {
+            playSound('pop');
+            hideAllScreens();
+            document.getElementById('screenLevel2Question').classList.remove('hidden');
+            updateProgress(2, 70);
+        }
+
+        function answerLevel2Question(choice) {
+            const modal = document.getElementById('feedbackModal');
+            const iconBox = document.getElementById('feedbackIconBox');
+            const icon = document.getElementById('feedbackIcon');
+            const status = document.getElementById('feedbackStatus');
+            const text = document.getElementById('feedbackText');
+            const btn = document.getElementById('feedbackBtn');
+
+            if (choice === 'C') {
+                playSound('correct');
+                score += 10;
+                updateProgress(2, 80);
+
+                iconBox.className = 'w-16 h-16 rounded-full flex items-center justify-center text-3xl mx-auto mb-3 border-4 bg-emerald-100 text-emerald-600 border-emerald-300';
+                icon.className = 'fa-solid fa-circle-check';
+                status.innerText = '🎉 คิดได้ดีมาก!';
+                status.className = 'text-2xl font-extrabold mb-2 text-emerald-600';
+                text.innerHTML = '“เมื่อสินค้าไม่ตรงกับที่ตกลงหรือมีปัญหา ผู้ซื้อควรตรวจสอบสิทธิของตนเอง เก็บหลักฐาน และติดต่อผู้ขายเพื่อแก้ไขปัญหา หากไม่ได้รับความเป็นธรรม สามารถใช้ช่องทางร้องเรียนหรือดำเนินการตามกฎหมายที่เกี่ยวข้องได้”';
+                btn.className = 'w-full bg-emerald-500 text-white font-bold text-base py-3 rounded-2xl shadow-cute';
+                btn.innerText = 'เข้าสู่ Evidence Board ➔';
+
+                confetti({ particleCount: 40, spread: 60, origin: { y: 0.7 } });
+                btn.onclick = () => {
+                    modal.classList.add('hidden');
+                    hideAllScreens();
+                    document.getElementById('screenEvidenceBoard').classList.remove('hidden');
+                };
+                modal.classList.remove('hidden');
+            } else {
+                playSound('wrong');
+                iconBox.className = 'w-16 h-16 rounded-full flex items-center justify-center text-3xl mx-auto mb-3 border-4 bg-amber-100 text-amber-600 border-amber-300';
+                icon.className = 'fa-solid fa-lightbulb';
+                status.innerText = '💡 ลองคิดอีกครั้ง';
+                status.className = 'text-2xl font-extrabold mb-2 text-amber-600';
+                text.innerText = 'การยอมรับ นิ่งเฉย หรือใช้อารมณ์โพสต์ด่า ไม่ช่วยให้เราได้รับการคุ้มครองสิทธิทางกฎหมายอย่างถูกต้อง';
+                btn.className = 'w-full bg-amber-500 text-white font-bold text-base py-3 rounded-2xl shadow-cute';
+                btn.innerText = '🔵 ลองใหม่';
+                btn.onclick = () => modal.classList.add('hidden');
+                modal.classList.remove('hidden');
+            }
+        }
+
+        function toggleEvidence(key) {
+            playSound('pop');
+            const btn = document.getElementById(`ev-${key}`);
+            if (selectedEvidences.has(key)) {
+                selectedEvidences.delete(key);
+                btn.classList.remove('bg-sky-200', 'border-sky-500', 'text-sky-900', 'scale-105');
+                btn.classList.add('bg-slate-50', 'border-slate-200');
+            } else {
+                selectedEvidences.add(key);
+                btn.classList.remove('bg-slate-50', 'border-slate-200');
+                btn.classList.add('bg-sky-200', 'border-sky-500', 'text-sky-900', 'scale-105');
+            }
+        }
+
+        function checkEvidenceComplete() {
+            if (selectedEvidences.size === 5) {
+                playSound('correct');
+                score += 10;
+                updateProgress(2, 90);
+
+                const modal = document.getElementById('feedbackModal');
+                const iconBox = document.getElementById('feedbackIconBox');
+                const icon = document.getElementById('feedbackIcon');
+                const status = document.getElementById('feedbackStatus');
+                const text = document.getElementById('feedbackText');
+                const btn = document.getElementById('feedbackBtn');
+
+                iconBox.className = 'w-16 h-16 rounded-full flex items-center justify-center text-3xl mx-auto mb-3 border-4 bg-emerald-100 text-emerald-600 border-emerald-300';
+                icon.className = 'fa-solid fa-lock';
+                status.innerText = '🔐 หลักฐานครบแล้ว!';
+                status.className = 'text-2xl font-extrabold mb-2 text-emerald-600';
+                text.innerText = 'คุณรวบรวมหลักฐานสำคัญครบทั้ง 5 อย่าง ได้แก่ ภาพสินค้า, หลักฐานชำระเงิน, ข้อความสนทนา, ภาพพัสดุ และ รายละเอียดคำสั่งซื้อ';
+                btn.className = 'w-full bg-emerald-500 text-white font-bold text-base py-3 rounded-2xl shadow-cute';
+                btn.innerText = 'ไปภารกิจสุดท้าย ➔';
+
+                btn.onclick = () => {
+                    modal.classList.add('hidden');
+                    hideAllScreens();
+                    document.getElementById('screenLevel2FinalMission').classList.remove('hidden');
+                };
+                modal.classList.remove('hidden');
+            } else {
+                playSound('wrong');
+                alert(`คุณเลือกหลักฐานไปเพียง ${selectedEvidences.size} / 5 อย่าง เลือกให้ครบทั้ง 5 รายการเลยครับ!`);
+            }
+        }
+
+        function checkFinalMissionResult() {
+            const valA = document.getElementById('scenA_select').value;
+            const valB = document.getElementById('scenB_select').value;
+            const valC = document.getElementById('scenC_select').value;
+
+            if (!valA || !valB || !valC) {
+                alert('กรุณาเลือกการรับมือให้ครบทั้ง 3 สถานการณ์ครับ');
+                return;
+            }
+
+            if (valA === '1' && valB === '2' && valC === '3') {
+                playSound('correct');
+                score += 10;
+                updateProgress(2, 100);
+                showFinalSummaryScreen();
+            } else {
+                playSound('wrong');
+                alert('คำตอบบางสถานการณ์ยังไม่เหมาะสมที่สุด ลองทบทวนแล้วเลือกใหม่อีกครั้งครับ');
+            }
+        }
+
+        function showFinalSummaryScreen() {
+            hideAllScreens();
+            document.getElementById('finalScoreVal').innerText = score;
+
+            const badge = document.getElementById('tierBadge');
+            if (score >= 45) {
+                badge.className = 'inline-block px-4 py-1.5 rounded-xl font-bold text-sm bg-amber-100 text-amber-900 border border-amber-300';
+                badge.innerText = '🏆 45–50 คะแนน: “นักช้อปนักกฎหมาย”';
+            } else if (score >= 35) {
+                badge.className = 'inline-block px-4 py-1.5 rounded-xl font-bold text-sm bg-sky-100 text-sky-900 border border-sky-300';
+                badge.innerText = '⭐ 35–44 คะแนน: “นักช้อปผู้รู้สิทธิ”';
+            } else {
+                badge.className = 'inline-block px-4 py-1.5 rounded-xl font-bold text-sm bg-emerald-100 text-emerald-900 border border-emerald-300';
+                badge.innerText = '🌱 ต่ำกว่า 35 คะแนน: “ลองใหม่อีกครั้ง แล้วมาดูกันว่าจะรู้ทันสัญญาซื้อขายมากขึ้นหรือไม่!”';
+            }
+
+            document.getElementById('screenFinal').classList.remove('hidden');
+            confetti({ particleCount: 100, spread: 90, origin: { y: 0.5 } });
+        }
+
+        function restartGame() {
+            score = 0;
+            selectedProductData = null;
+            selectedMatchTouchItem = null;
+            matchAssignments = {};
+            selectedEvidences.clear();
+
+            // Reset Level 2 UI
+            document.getElementById('buyOnlineBtn').classList.remove('hidden');
+            document.getElementById('unboxingCard').classList.add('hidden');
+            document.getElementById('scenA_select').value = '';
+            document.getElementById('scenB_select').value = '';
+            document.getElementById('scenC_select').value = '';
+            document.querySelectorAll('.evidence-btn').forEach(btn => {
+                btn.className = 'evidence-btn border-2 border-slate-200 bg-slate-50 p-3.5 rounded-2xl text-center font-bold text-xs sm:text-sm transition-all';
+            });
+
+            updateProgress(1, 0);
+            hideAllScreens();
+            document.getElementById('screenStart').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
